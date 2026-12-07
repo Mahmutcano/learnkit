@@ -191,6 +191,8 @@ let model = Pipeline::new()
 let scores = cross_val_score(&model, x.view(), y.view(), &KFold::new(5), Scoring::NegMeanAbsoluteError)?;
 ```
 
+> **What the CV score alone can hide.** Because the whole pipeline is refitted on each training fold, a district that appears only in the validation fold gets an all-zero one-hot block and the column count stays the same (3 columns in the test below). Fitting the encoder on all rows instead would quietly add a 4th column for the held-out district: a leak that a good-looking CV score would not reveal. [`tests/unseen_category.rs`](tests/unseen_category.rs) checks both cases, and that `HandleUnknown::Error` rejects the unseen district during cross-validation.
+
 </details>
 
 <details>
