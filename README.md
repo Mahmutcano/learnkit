@@ -1,44 +1,97 @@
-# learnkit
+<p align="center">
+  <img src="assets/banner.svg" width="100%" alt="learnkit — scikit-learn's workflow, in pure Rust"/>
+</p>
 
-**scikit-learn's workflow, in Rust.** One consistent `fit` / `predict` / `transform` API,
-pipelines, column transformers, cross-validation, grid search and metrics — pure Rust,
-no BLAS, no Python.
+<p align="center">
+  <a href="https://github.com/Mahmutcano/learnkit/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/Mahmutcano/learnkit/ci.yml?branch=main&style=flat-square&logo=github&label=CI" alt="CI"/></a>
+  <img src="https://img.shields.io/badge/rust-1.85%2B-orange?style=flat-square&logo=rust" alt="Rust 1.85+"/>
+  <img src="https://img.shields.io/badge/BLAS-not%20needed-brightgreen?style=flat-square" alt="No BLAS"/>
+  <img src="https://img.shields.io/badge/license-MIT%20%7C%20Apache--2.0-blue?style=flat-square" alt="License"/>
+  <a href="https://github.com/Mahmutcano/learnkit/stargazers"><img src="https://img.shields.io/github/stars/Mahmutcano/learnkit?style=flat-square&logo=github&color=f59e0b" alt="Stars"/></a>
+</p>
 
-[![CI](https://github.com/Mahmutcano/learnkit/actions/workflows/ci.yml/badge.svg)](https://github.com/Mahmutcano/learnkit/actions/workflows/ci.yml)
-[![License: MIT OR Apache-2.0](https://img.shields.io/badge/license-MIT%20OR%20Apache--2.0-blue.svg)](#license)
+<p align="center">
+  <b>Pipelines · ColumnTransformer · Cross-validation · GridSearchCV · Metrics</b><br/>
+  The part of scikit-learn you use every day — with the same names, the same defaults and the same numbers.
+</p>
+
+<p align="center">
+  <a href="#-quick-start">Quick start</a> ·
+  <a href="#-whats-inside">What's inside</a> ·
+  <a href="#-same-results-as-scikit-learn">Parity</a> ·
+  <a href="#-performance">Performance</a> ·
+  <a href="#%EF%B8%8F-roadmap">Roadmap</a> ·
+  <a href="CONTRIBUTING.md">Contributing</a>
+</p>
+
+---
+
+## 🐍 ➜ 🦀 If you know scikit-learn, you already know learnkit
+
+<table>
+<tr>
+<th width="50%">Python · scikit-learn</th>
+<th width="50%">Rust · learnkit</th>
+</tr>
+<tr>
+<td valign="top">
+
+```python
+pipe = Pipeline([
+    ("scale", StandardScaler()),
+    ("clf", LogisticRegression()),
+])
+
+search = GridSearchCV(
+    pipe,
+    {"clf__C": [0.1, 1.0, 10.0]},
+    cv=5,
+)
+search.fit(X, y)
+
+print(search.best_params_)
+pred = search.predict(X_test)
+```
+
+</td>
+<td valign="top">
 
 ```rust
-use learnkit::prelude::*;
-
-let mut model = Pipeline::new()
+let pipe = Pipeline::new()
     .transform("scale", StandardScaler::new())
     .estimator("clf", LogisticRegression::new());
 
-let mut search = GridSearchCV::new(model, ParamGrid::new().add("clf__c", [0.01, 0.1, 1.0, 10.0]));
+
+let mut search = GridSearchCV::new(
+    pipe,
+    ParamGrid::new().add("clf__c", [0.1, 1.0, 10.0]),
+);
+
 search.fit(x.view(), y.view())?;
 
-println!("best {:?} -> {:.3}", search.best_params().unwrap(), search.best_score().unwrap());
+println!("{:?}", search.best_params());
 let pred = search.predict(x_test.view())?;
 ```
 
-## Why
+</td>
+</tr>
+</table>
 
-Rust has good algorithm crates, but no equivalent of the part of scikit-learn
-people use every day: the **glue**. Pipelines that stop data leakage,
-`ColumnTransformer` for mixed numeric and categorical data, stratified
-cross-validation, `"step__param"` grid search, and a classification report.
-learnkit provides that layer, with names and defaults you already know.
+## ✨ Why learnkit?
 
-* **Same API as scikit-learn.** `StandardScaler`, `Pipeline`, `GridSearchCV`,
-  `cross_val_score`, `f1_score`… If you know the Python version, you know this one.
-* **Same numbers as scikit-learn.** Results are tested against scikit-learn
-  ([`tests/sklearn_parity.rs`](tests/sklearn_parity.rs)).
-* **Fast.** Cross-validation and grid search run every fold on all CPU cores.
-* **Easy to install.** Pure Rust: no BLAS, LAPACK, Python or system libraries.
-* **Open to other crates.** Implement one trait and any model works in
-  pipelines, cross-validation and grid search.
+Rust already has good machine learning *algorithms*. What it was missing is the **glue** that makes scikit-learn so productive:
 
-## Install
+|  | |
+|---|---|
+| 🧩 **Pipelines without data leakage** | Preprocessing is learned on the training folds only, automatically. |
+| 🗂️ **Mixed data, one object** | `ColumnTransformer` imputes, scales and one-hot encodes different columns side by side. |
+| 🔍 **Grid search on everything** | Tune any step with `"step__param"` names, exactly like scikit-learn. |
+| ✅ **Trustworthy numbers** | Results are tested against scikit-learn on the same data. |
+| ⚡ **All your cores** | Cross-validation folds and grid-search candidates run in parallel. |
+| 📦 **Zero system dependencies** | Pure Rust. No BLAS, LAPACK, Python or C compiler needed. |
+| 🔌 **Bring your own model** | Implement one trait and any model works in pipelines and grid search. |
+
+## 🚀 Quick start
 
 ```toml
 [dependencies]
@@ -46,32 +99,81 @@ learnkit = { git = "https://github.com/Mahmutcano/learnkit" }
 ndarray = "0.16"
 ```
 
-## What's included
+```rust
+use learnkit::datasets::make_blobs;
+use learnkit::prelude::*;
 
-| scikit-learn | learnkit |
-|---|---|
-| `preprocessing.StandardScaler`, `MinMaxScaler`, `OneHotEncoder` | `preprocessing::*` |
-| `impute.SimpleImputer` (mean, median, most_frequent, constant) | `preprocessing::SimpleImputer` |
-| `pipeline.Pipeline` | `pipeline::Pipeline` |
-| `compose.ColumnTransformer` | `compose::ColumnTransformer` |
-| `linear_model.LinearRegression`, `Ridge`, `LogisticRegression` | `linear_model::*` |
-| `neighbors.KNeighborsClassifier`, `KNeighborsRegressor` | `neighbors::*` |
-| `model_selection.train_test_split` (+ `stratify`) | `train_test_split`, `train_test_split_stratified` |
-| `model_selection.KFold`, `StratifiedKFold` | `model_selection::*` |
-| `model_selection.cross_val_score`, `GridSearchCV` | `model_selection::*` |
-| `metrics.accuracy_score`, `precision/recall/f1_score`, `roc_auc_score`, `confusion_matrix`, `classification_report` | `metrics::*` |
-| `metrics.mean_squared_error`, `mean_absolute_error`, `r2_score`, `root_mean_squared_error` | `metrics::*` |
-| `datasets.make_blobs`, `make_regression` | `datasets::*` |
+fn main() -> Result<()> {
+    // 1. Data: 300 samples, 4 features, 3 classes
+    let (x, y) = make_blobs(300, 4, 3, 5.0, Some(7));
+    let split = train_test_split_stratified(x.view(), y.view(), 0.25, Some(7))?;
 
-## Examples
+    // 2. A model: scale the features, then classify
+    let model = Pipeline::new()
+        .transform("scale", StandardScaler::new())
+        .estimator("clf", LogisticRegression::new());
+
+    // 3. Find the best regularisation with 5-fold cross-validation
+    let grid = ParamGrid::new().add("clf__c", [0.01, 0.1, 1.0, 10.0]);
+    let mut search = GridSearchCV::new(model, grid).scoring(Scoring::F1Macro);
+    search.fit(split.x_train.view(), split.y_train.view())?;
+
+    // 4. Evaluate on data the model has never seen
+    let pred = search.predict(split.x_test.view())?;
+    let report = classification_report(split.y_test.view(), pred.view())?;
+    println!("best params: {:?}", search.best_params().unwrap());
+    println!("{report}");
+    Ok(())
+}
+```
+
+```text
+best params: [("clf__c", Float(1.0))]
+             precision    recall  f1-score   support
+
+           0      0.89      0.96      0.92        25
+           1      0.90      0.76      0.83        25
+           2      0.81      0.88      0.85        25
+
+    accuracy                          0.87        75
+   macro avg      0.87      0.87      0.87        75
+weighted avg      0.87      0.87      0.87        75
+```
+
+More runnable examples in [`examples/`](examples):
 
 ```sh
-cargo run --example pipeline            # split, pipeline, classification report, CV
-cargo run --example column_transformer  # mixed numeric/categorical data with missing values
+cargo run --example pipeline            # split → pipeline → report → cross-validation
+cargo run --example column_transformer  # mixed numeric + categorical data with missing values
 cargo run --release --example grid_search
 ```
 
-### Mixed data with missing values
+## 📦 What's inside
+
+```mermaid
+flowchart LR
+    D[("X, y")] --> CT
+    subgraph P["Pipeline"]
+        direction LR
+        CT["ColumnTransformer<br/>SimpleImputer · OneHotEncoder"] --> S["StandardScaler"] --> M["LogisticRegression"]
+    end
+    P --> CV["GridSearchCV<br/>StratifiedKFold · Scoring"]
+    CV --> R["best model<br/>+ metrics"]
+```
+
+| Module | scikit-learn equivalent | Included |
+|---|---|---|
+| `preprocessing` | `sklearn.preprocessing`, `sklearn.impute` | `StandardScaler`, `MinMaxScaler`, `OneHotEncoder`, `SimpleImputer` |
+| `pipeline` | `sklearn.pipeline` | `Pipeline` |
+| `compose` | `sklearn.compose` | `ColumnTransformer` |
+| `linear_model` | `sklearn.linear_model` | `LinearRegression`, `Ridge`, `LogisticRegression` |
+| `neighbors` | `sklearn.neighbors` | `KNeighborsClassifier`, `KNeighborsRegressor` |
+| `model_selection` | `sklearn.model_selection` | `train_test_split`, `KFold`, `StratifiedKFold`, `cross_val_score`, `GridSearchCV` |
+| `metrics` | `sklearn.metrics` | accuracy, precision, recall, F1, ROC AUC, confusion matrix, `classification_report`, MSE, RMSE, MAE, R² |
+| `datasets` | `sklearn.datasets` | `make_blobs`, `make_regression` |
+
+<details>
+<summary><b>🗂️ Example: mixed data with missing values</b></summary>
 
 ```rust
 use learnkit::prelude::*;
@@ -81,7 +183,7 @@ let preprocess = ColumnTransformer::new()
     .add("numeric", SimpleImputer::new(ImputeStrategy::Median), [0, 1])
     .add("district", OneHotEncoder::new().handle_unknown(HandleUnknown::Ignore), [2]);
 
-let mut model = Pipeline::new()
+let model = Pipeline::new()
     .transform("prep", preprocess)
     .transform("scale", StandardScaler::new())
     .estimator("ridge", Ridge::new().alpha(0.1));
@@ -89,9 +191,12 @@ let mut model = Pipeline::new()
 let scores = cross_val_score(&model, x.view(), y.view(), &KFold::new(5), Scoring::NegMeanAbsoluteError)?;
 ```
 
-### Bring your own model
+</details>
 
-Any type that implements `Estimator` + `Params` and derives `Clone` works everywhere:
+<details>
+<summary><b>🔌 Example: plug in your own model</b></summary>
+
+Any type that implements `Estimator` + `Params` and derives `Clone` works in pipelines, cross-validation and grid search:
 
 ```rust
 use learnkit::prelude::*;
@@ -119,53 +224,70 @@ impl Estimator for MeanRegressor {
 }
 ```
 
-Adapters for crates such as [linfa](https://github.com/rust-ml/linfa) and
-[perpetual](https://github.com/perpetual-ml/perpetual) are on the roadmap.
+</details>
 
-## Performance
+## ✅ Same results as scikit-learn
 
-Grid search over a `StandardScaler → model` pipeline, 5-fold CV, 5,000 samples ×
-20 features (`sklearn.datasets.make_classification`). Both libraries found the
-same best parameters and the same CV scores.
+Correctness comes first. [`tests/sklearn_parity.rs`](tests/sklearn_parity.rs) runs learnkit and compares it with values produced by scikit-learn on the same data — coefficients, probabilities and scores:
 
-| Search | learnkit | scikit-learn 1.x (`n_jobs=1`) |
+| Checked against scikit-learn | Tolerance |
+|---|---|
+| `LinearRegression`, `Ridge` coefficients and intercepts | 1e-9 |
+| `LogisticRegression` coefficients (binary and one-vs-rest) and probabilities | 1e-6 |
+| `StandardScaler`, `MinMaxScaler` outputs | 1e-12 |
+| `KNeighbors*` predictions and probabilities | 1e-12 |
+| `roc_auc_score`, `f1_score`, `r2_score`, `confusion_matrix` | 1e-12 |
+
+## ⚡ Performance
+
+Grid search over a `StandardScaler → model` pipeline, 5-fold CV, 5,000 samples × 20 features. Both libraries found the **same best parameters and the same scores**.
+
+| Search | learnkit | scikit-learn (`n_jobs=1`) |
 |---|---|---|
 | `LogisticRegression`, 6 values of `C` | **47 ms** | 196 ms |
 | `KNeighborsClassifier`, 2 values of `k` | 115 ms | 113 ms |
 
-Measured on a 2-core Linux VM with `cargo run --release`. Your numbers will
-differ; benchmarks on more cores and more models are welcome.
+<sub>Measured on a 2-core Linux VM with <code>--release</code>. Your numbers will differ — benchmarks on more machines are very welcome.</sub>
 
-## Conventions
+## 🗺️ Roadmap
 
-* `X` is `ndarray::Array2<f64>` with shape `(n_samples, n_features)`; `y` is `Array1<f64>`.
-* Class labels are numbers (`0.0`, `1.0`, …).
-* Missing values are `NaN`. Only `SimpleImputer` accepts them; everything else returns an error.
-* Hyper-parameters are public fields and builder methods, and can be set by name
-  (`set_param("clf__c", 0.5.into())`), which is what grid search uses.
-* `LogisticRegression` handles more than two classes one-vs-rest (like
-  `OneVsRestClassifier`); a multinomial solver is planned.
-
-## Roadmap
-
-Contributions are very welcome — see [CONTRIBUTING.md](CONTRIBUTING.md).
-
-- [ ] Polars `DataFrame` input/output (feature flag)
-- [ ] Adapters for linfa and perpetual (gradient boosting)
+- [x] Core traits, `Pipeline`, `ColumnTransformer`
+- [x] Scalers, imputer, one-hot encoder
+- [x] Linear models and k-nearest neighbours
+- [x] Cross-validation, `GridSearchCV`, metrics
+- [ ] 🐻‍❄️ Polars `DataFrame` input and output
+- [ ] 🌳 `DecisionTree` and `RandomForest`
+- [ ] 🔗 Adapters for [linfa](https://github.com/rust-ml/linfa) and [perpetual](https://github.com/perpetual-ml/perpetual) (gradient boosting)
+- [ ] 💾 Saving and loading models (serde)
 - [ ] `RandomizedSearchCV`, `cross_validate`, `learning_curve`
-- [ ] `RobustScaler`, `PolynomialFeatures`, `LabelEncoder`, `OrdinalEncoder`
-- [ ] `Lasso` / `ElasticNet`, multinomial `LogisticRegression`
-- [ ] `DecisionTreeClassifier` / `RandomForestClassifier`
-- [ ] Model persistence (serde)
-- [ ] Python-style `classification_report` as a struct, `precision_recall_curve`, `roc_curve`
+- [ ] `Lasso`, `ElasticNet`, multinomial `LogisticRegression`
+- [ ] `RobustScaler`, `PolynomialFeatures`, `OrdinalEncoder`
 
-## License
+Want one of these? 👍 the matching issue, or pick it up — see below.
 
-Licensed under either of [Apache License, Version 2.0](LICENSE-APACHE) or
-[MIT license](LICENSE-MIT) at your option.
+## 🤝 Contributing
 
-Unless you explicitly state otherwise, any contribution intentionally submitted
-for inclusion in this crate, as defined in the Apache-2.0 license, shall be
-dual licensed as above, without any additional terms or conditions.
+learnkit is young, and this is the best time to shape it. Good first contributions:
 
-learnkit is an independent project and is not affiliated with scikit-learn.
+- 🧪 **Add a transformer** such as `RobustScaler` — a self-contained first PR
+- 📊 **Run the benchmarks** on your machine and share the numbers
+- 🐛 **Compare with scikit-learn** on your own data and report any difference
+- 💬 **Tell us what's missing** for your use case in an issue
+
+Read [CONTRIBUTING.md](CONTRIBUTING.md) for the workflow. The rule of thumb: **same names, same defaults, same numbers as scikit-learn.**
+
+If learnkit is useful to you, a ⭐ helps other Rust developers find it.
+
+<p align="center">
+  <a href="https://star-history.com/#Mahmutcano/learnkit&Date">
+    <img src="https://api.star-history.com/svg?repos=Mahmutcano/learnkit&type=Date&theme=dark" width="600" alt="Star history"/>
+  </a>
+</p>
+
+## 📄 License
+
+Licensed under either of [Apache License, Version 2.0](LICENSE-APACHE) or [MIT license](LICENSE-MIT) at your option.
+
+Unless you explicitly state otherwise, any contribution intentionally submitted for inclusion in this crate, as defined in the Apache-2.0 license, shall be dual licensed as above, without any additional terms or conditions.
+
+<sub>learnkit is an independent project and is not affiliated with scikit-learn.</sub>
