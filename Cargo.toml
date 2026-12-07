@@ -1,0 +1,38 @@
+[package]
+name = "learnkit"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.85"
+description = "scikit-learn style machine learning for Rust: pipelines, preprocessing, model selection and metrics with one consistent API"
+license = "MIT OR Apache-2.0"
+readme = "README.md"
+repository = "https://github.com/Mahmutcano/learnkit"
+homepage = "https://github.com/Mahmutcano/learnkit"
+documentation = "https://docs.rs/learnkit"
+keywords = ["machine-learning", "scikit-learn", "pipeline", "statistics", "ml"]
+categories = ["science", "algorithms", "mathematics"]
+exclude = [".github/"]
+
+[dependencies]
+ndarray = "0.16"
+rand = "0.9"
+thiserror = "2"
+rayon = { version = "1", optional = true }
+
+[features]
+default = ["parallel"]
+# Runs cross-validation folds and grid-search candidates on all CPU cores.
+parallel = ["dep:rayon"]
+
+[dev-dependencies]
+approx = "0.5"
+ndarray = { version = "0.16", features = ["approx"] }
+
+[[example]]
+name = "pipeline"
+
+[[example]]
+name = "grid_search"
+
+[[example]]
+name = "column_transformer"
