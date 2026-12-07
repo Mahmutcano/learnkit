@@ -43,6 +43,7 @@
 
 pub mod compose;
 pub mod datasets;
+pub mod ensemble;
 pub mod error;
 mod linalg;
 pub mod linear_model;
@@ -53,11 +54,13 @@ pub mod params;
 pub mod pipeline;
 pub mod preprocessing;
 pub mod traits;
+pub mod tree;
 mod validation;
 
 /// Everything you normally need, in one import: `use learnkit::prelude::*;`
 pub mod prelude {
     pub use crate::compose::{ColumnTransformer, Remainder};
+    pub use crate::ensemble::{RandomForestClassifier, RandomForestRegressor};
     pub use crate::error::{LearnError, Result};
     pub use crate::linear_model::{LinearRegression, LogisticRegression, Ridge};
     pub use crate::metrics::{
@@ -76,4 +79,5 @@ pub mod prelude {
         HandleUnknown, ImputeStrategy, MinMaxScaler, OneHotEncoder, SimpleImputer, StandardScaler,
     };
     pub use crate::traits::{Estimator, Transformer};
+    pub use crate::tree::{Criterion, DecisionTreeClassifier, DecisionTreeRegressor, MaxFeatures};
 }

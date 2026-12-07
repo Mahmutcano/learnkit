@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- New: `DecisionTreeClassifier`, `DecisionTreeRegressor` (`tree` module) and
+  `RandomForestClassifier`, `RandomForestRegressor` (`ensemble` module) with
+  scikit-learn's defaults, `feature_importances`, and parallel training.
+  Depth-limited trees match scikit-learn exactly (`tests/sklearn_tree_parity.rs`).
+
 - Test that a category seen only in the validation fold keeps the training column count
   (zero one-hot block with `HandleUnknown::Ignore`) and that the encoder never sees
   the validation fold during cross-validation. Suggested by a community member.

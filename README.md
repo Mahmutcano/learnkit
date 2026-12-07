@@ -146,6 +146,7 @@ More runnable examples in [`examples/`](examples):
 cargo run --example pipeline            # split → pipeline → report → cross-validation
 cargo run --example column_transformer  # mixed numeric + categorical data with missing values
 cargo run --release --example grid_search
+cargo run --release --example random_forest
 ```
 
 ## 📦 What's inside
@@ -168,6 +169,8 @@ flowchart LR
 | `compose` | `sklearn.compose` | `ColumnTransformer` |
 | `linear_model` | `sklearn.linear_model` | `LinearRegression`, `Ridge`, `LogisticRegression` |
 | `neighbors` | `sklearn.neighbors` | `KNeighborsClassifier`, `KNeighborsRegressor` |
+| `tree` | `sklearn.tree` | `DecisionTreeClassifier`, `DecisionTreeRegressor` |
+| `ensemble` | `sklearn.ensemble` | `RandomForestClassifier`, `RandomForestRegressor` (parallel) |
 | `model_selection` | `sklearn.model_selection` | `train_test_split`, `KFold`, `StratifiedKFold`, `cross_val_score`, `GridSearchCV` |
 | `metrics` | `sklearn.metrics` | accuracy, precision, recall, F1, ROC AUC, confusion matrix, `classification_report`, MSE, RMSE, MAE, R² |
 | `datasets` | `sklearn.datasets` | `make_blobs`, `make_regression` |
@@ -238,11 +241,21 @@ Correctness comes first. [`tests/sklearn_parity.rs`](tests/sklearn_parity.rs) ru
 | `LogisticRegression` coefficients (binary and one-vs-rest) and probabilities | 1e-6 |
 | `StandardScaler`, `MinMaxScaler` outputs | 1e-12 |
 | `KNeighbors*` predictions and probabilities | 1e-12 |
+| `DecisionTree*` structure, predictions, probabilities and feature importances (depth-limited) | exact / 1e-9 |
 | `roc_auc_score`, `f1_score`, `r2_score`, `confusion_matrix` | 1e-12 |
 
 ## ⚡ Performance
 
-Grid search over a `StandardScaler → model` pipeline, 5-fold CV, 5,000 samples × 20 features. Both libraries found the **same best parameters and the same scores**.
+**Random forests, 100 trees**, 15,000 training samples × 20 features (`make_classification` / `make_regression`):
+
+| Fit time | learnkit | scikit-learn (`n_jobs=-1`) | scikit-learn (`n_jobs=1`) |
+|---|---|---|---|
+| `RandomForestClassifier` | **0.93 s** | 1.98 s | 3.87 s |
+| `RandomForestRegressor` | **3.42 s** | 6.56 s | 13.26 s |
+
+Test accuracy 0.9634 vs 0.9624 and R² 0.8780 vs 0.8777 — the same quality. Prediction is currently a little slower than scikit-learn (71 ms vs 44 ms for 5,000 rows); that is next on the list.
+
+**Grid search** over a `StandardScaler → model` pipeline, 5-fold CV, 5,000 samples × 20 features. Both libraries found the **same best parameters and the same scores**.
 
 | Search | learnkit | scikit-learn (`n_jobs=1`) |
 |---|---|---|
@@ -258,7 +271,8 @@ Grid search over a `StandardScaler → model` pipeline, 5-fold CV, 5,000 samples
 - [x] Linear models and k-nearest neighbours
 - [x] Cross-validation, `GridSearchCV`, metrics
 - [ ] 🐻‍❄️ Polars `DataFrame` input and output
-- [ ] 🌳 `DecisionTree` and `RandomForest`
+- [x] 🌳 `DecisionTree` and `RandomForest`
+- [ ] ⚡ Faster forest prediction, out-of-bag score
 - [ ] 🔗 Adapters for [linfa](https://github.com/rust-ml/linfa) and [perpetual](https://github.com/perpetual-ml/perpetual) (gradient boosting)
 - [ ] 💾 Saving and loading models (serde)
 - [ ] `RandomizedSearchCV`, `cross_validate`, `learning_curve`

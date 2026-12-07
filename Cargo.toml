@@ -39,3 +39,6 @@ name = "column_transformer"
 
 [[example]]
 name = "quickstart"
+
+[[example]]
+name = "random_forest"
